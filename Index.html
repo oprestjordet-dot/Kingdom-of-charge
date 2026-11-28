@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kingdom of Tharge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#18251c;color:white;font-family:Arial;overflow:hidden}
+header{background:#263c29;padding:12px;text-align:center;font-size:23px;font-weight:bold;color:#f5d77a}
+#stats{display:flex;justify-content:space-around;padding:9px;background:#344c34}
+canvas{display:block;width:100vw;height:65vh;touch-action:none}
+#controls{display:flex;justify-content:space-around;align-items:center;padding:12px;gap:7px;flex-wrap:wrap}
+button{background:#496c3c;color:white;border:2px solid #9ab58b;border-radius:10px;padding:13px;font-size:16px}
+button:active{background:#789e56}
+#message{text-align:center;font-size:13px;padding:5px}
+</style>
+</head>
+<body>
+<header>👑 KINGDOM OF THARGE</header>
+<div id="stats">
+<span>❤️ <b id="life">10</b></span>
+<span>🍗 <b id="hunger">10</b></span>
+<span>🪵 <b id="wood">0</b></span>
+<span>🪨 <b id="stone">0</b></span>
+</div>
+<canvas id="world"></canvas>
+<div id="controls">
+<button onclick="move(0,-1)">⬆️</button>
+<button onclick="move(-1,0)">⬅️</button>
+<button onclick="move(0,1)">⬇️</button>
+<button onclick="move(1,0)">➡️</button>
+<button onclick="collect()">⛏️ Samle</button>
+<button onclick="build()">🧱 Bygg</button>
+<button onclick="changeBlock()">🔄 Blokk</button>
+</div>
+<div id="message">Utforsk verden og bygg ditt eget kongerike!</div>
+<script>
+const canvas=document.getElementById("world");
+const ctx=canvas.getContext("2d");
+const tile=38;
+let player={x:0,y:0};
+let wood=0,stone=0,life=10,hunger=10;
+let selected="grass";
+let blocks={};
+
+function resize(){
+ canvas.width=window.innerWidth*devicePixelRatio;
+ canvas.height=window.innerHeight*.65*devicePixelRatio;
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ draw();
+}
+window.addEventListener("resize",resize);
+
+function terrain(x,y){
+ let n=Math.abs(Math.sin(x*127.1+y*311.7)*43758.5453)%1;
+ if(n<.10)return "water";
+ if(n<.22)return "stone";
+ if(n<.36)return "tree";
+ return "grass";
+}
+
+function draw(){
+ let w=window.innerWidth,h=window.innerHeight*.65;
+ ctx.clearRect(0,0,w,h);
+ let cols=Math.ceil(w/tile)+2;
+ let rows=Math.ceil(h/tile)+2;
+ for(let y=-rows;y<rows;y++){
+  for(let x=-cols;x<cols;x++){
+   let wx=player.x+x,wy=player.y+y;
+   let key=wx+","+wy;
+   let type=blocks[key]||terrain(wx,wy);
+   let sx=w/2+x*tile-tile/2;
+   let sy=h/2+y*tile-tile/2;
+   let colors={grass:"#72a94e",tree:"#357c3e",stone:"#777f88",water:"#438fbd",dirt:"#92683e",wood:"#95633b"};
+   ctx.fillStyle=colors[type]||"#72a94e";
+   ctx.fillRect(sx,sy,tile-2,tile-2);
+   if(type==="tree"){
+    ctx.fillStyle="#67452b";
+    ctx.fillRect(sx+15,sy+19,8,16);
+    ctx.fillStyle="#205d31";
+    ctx.fillRect(sx+5,sy+3,28,23);
+   }
+   if(type==="stone"){
+    ctx.fillStyle="#c0c5ca";
+    ctx.fillRect(sx+7,sy+8,22,20);
+   }
+  }
+ }
+ ctx.fillStyle="#253b9b";
+ ctx.fillRect(w/2-12,h/2-5,24,25);
+ ctx.fillStyle="#f1c49b";
+ ctx.fillRect(w/2-9,h/2-19,18,15);
+}
+
+function move(dx,dy){
+ let nx=player.x+dx,ny=player.y+dy;
+ if(terrain(nx,ny)!=="water"){
+  player.x=nx;player.y=ny;
+  hunger=Math.max(0,hunger-.1);
+  update();draw();
+ }
+}
+
+function collect(){
+ let type=terrain(player.x,player.y);
+ if(type==="tree"){
+  wood+=2;
+  blocks[player.x+","+player.y]="grass";
+  message("Du samlet tre!");
+ }else if(type==="stone"){
+  stone+=2;
+  blocks[player.x+","+player.y]="grass";
+  message("Du samlet stein!");
+ }else{
+  message("Gå til et tre eller en stein for å samle!");
+ }
+ update();draw();
+}
+
+function build(){
+ let key=player.x+","+player.y;
+ if(selected==="wood"&&wood>=2){
+  wood-=2;blocks[key]="wood";message("Du bygde med tre!");
+ }else if(selected==="stone"&&stone>=2){
+  stone-=2;blocks[key]="stone";message("Du bygde med stein!");
+ }else{
+  message("Du trenger mer materiale!");
+ }
+ update();draw();
+}
+
+function changeBlock(){
+ selected=selected==="wood"?"stone":"wood";
+ message("Valgt byggemateriale: "+selected);
+}
+
+function update(){
+ document.getElementById("life").textContent=life;
+ document.getElementById("hunger").textContent=Math.floor(hunger);
+ document.getElementById("wood").textContent=wood;
+ document.getElementById("stone").textContent=stone;
+}
+
+function message(text){
+ document.getElementById("message").textContent=text;
+}
+
+window.addEventListener("keydown",e=>{
+ if(e.key==="ArrowUp"||e.key==="w")move(0,-1);
+ if(e.key==="ArrowDown"||e.key==="s")move(0,1);
+ if(e.key==="ArrowLeft"||e.key==="a")move(-1,0);
+ if(e.key==="ArrowRight"||e.key==="d")move(1,0);
+});
+
+resize();
+</script>
+</body>
+</html>
